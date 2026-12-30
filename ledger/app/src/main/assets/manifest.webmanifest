@@ -1,0 +1,8 @@
+{
+  "name": "Expense Ledger Book",
+  "short_name": "Expense Ledger",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f6fc",
+  "theme_color": "#8b91d9"
+}

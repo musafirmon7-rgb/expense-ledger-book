@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8b91d9"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>Expense Ledger Book</title>
+<!-- jsPDF and AutoTable for real PDF file generation & mobile/desktop downloads -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- QR Code generator & scanner for transferring groups between phones -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+:root{--bg:#f5f6fc;--surface:#ffffff;--ink:#30354d;--muted:#7c8299;--line:#e5e7f1;--nav:#e8eaf8;--accent:#8b91d9;--accent2:#eef0ff;--red:#d66b82;--green:#429b83;--shadow:0 8px 24px #626b9b12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+.shell{min-height:100vh;display:grid;grid-template-columns:236px 1fr}.sidebar{background:var(--nav);color:#343b60;padding:24px 15px;display:flex;flex-direction:column;gap:25px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.brandmark{width:39px;height:39px;border-radius:13px;background:var(--accent);display:grid;place-items:center;color:#062c32;font-size:21px;font-weight:900}.brand b{display:block;font-size:15px}.brand small{color:#7e86ae;font-size:11px}.navlabel{font-size:10px;letter-spacing:1.4px;color:#9299bb;padding:0 11px;margin:5px 0}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#646d96;text-align:left;padding:12px;border-radius:10px;font:600 13px inherit;cursor:pointer}.nav button.active,.nav button:hover{background:#d5d9f5;color:#30365f}.nav button span{display:inline-block;width:25px;color:#858bd2}.sidefoot{margin-top:auto;color:#8189ae;font-size:11px;padding:8px}
+.main{min-width:0}.topbar{height:76px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;gap:15px}.topbar h1{font-size:20px;margin:0}.topbar p{font-size:12px;color:var(--muted);margin:4px 0 0}.topactions{display:flex;gap:8px;flex-wrap:wrap}.content{max-width:1320px;padding:25px 30px;margin:auto}
+.btn{border:0;border-radius:9px;background:var(--accent);color:#fff;padding:10px 14px;font-weight:750;cursor:pointer}.btn:hover{filter:brightness(.96)}.btn.secondary{background:#e9f0f2;color:#2b4653}.btn.whatsapp{background:#25D366;color:#fff}.btn.danger{background:#fff0f1;color:var(--red)}.btn.sm{padding:7px 10px;font-size:12px}.tabs-mobile{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:17px}.stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat{padding:17px}.stat label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:8px;letter-spacing:-.5px}.stat .green{color:var(--green)}.stat .red{color:var(--red)}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(310px,.95fr);gap:15px}.panel{padding:19px;min-width:0}.panel h2{font-size:16px;margin:0 0 16px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px}.muted{color:var(--muted)}.small{font-size:12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{display:grid;gap:5px;min-width:0}.field.full{grid-column:1/-1}label{font-size:11px;color:var(--muted);font-weight:750}input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:10px;font:inherit}input:focus,select:focus,textarea:focus{outline:2px solid #bcebe4;border-color:var(--accent)}
+.itemhead{display:flex;justify-content:space-between;align-items:center;margin:15px 0 8px}.lineitem{display:grid;grid-template-columns:1.15fr .8fr 34px;gap:7px;margin:8px 0}.lineitem button{border:0;border-radius:8px;background:#fff0f1;color:var(--red);font-weight:800;cursor:pointer}
+.photoarea{border:1px dashed #a9bdc5;border-radius:11px;padding:12px;display:flex;align-items:center;gap:12px;background:#f8fbfc}.preview{width:64px;height:64px;object-fit:cover;border-radius:8px;display:none}.photoarea input{border:0;padding:4px;background:transparent}.hint{font-size:11px;color:var(--muted);line-height:1.5}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px;flex-wrap:wrap}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:590px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:middle}th{color:var(--muted);background:#f7fafb}td.num,th.num{text-align:right}.tag{font-size:10px;padding:4px 7px;border-radius:20px;background:#e7f6f3;color:#087f71;font-weight:750}.tag.exp{background:#fff0f1;color:var(--red)}.empty{text-align:center;padding:25px;color:var(--muted)}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.toolbar>*{flex:1;min-width:130px}
+.hidden{display:none!important}.groupcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.groupcard{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdfd}.groupcard b{display:block;margin-bottom:5px}.groupcard .muted{font-size:11px}
+.reportgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.notice{background:#f0f1ff;border:1px solid #dfe2fb;color:#505985;border-radius:10px;padding:11px;font-size:11px;line-height:1.5;margin:12px 0}
+.modal{position:fixed;inset:0;background:#1c213888;display:flex;align-items:center;justify-content:center;padding:16px;z-index:999}.modal.hidden{display:none!important}.modalcard{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:0 20px 50px #0003;max-height:92vh;overflow:auto}.qrbox{display:grid;place-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0}.qrbox canvas,.qrbox img{max-width:100%;height:auto}video#qrVideo{width:100%;border-radius:12px;background:#000;max-height:280px;object-fit:cover}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.sidebar{display:none}.tabs-mobile{display:flex;gap:6px;overflow:auto;padding:10px 15px;background:var(--nav)}.tabs-mobile button{white-space:nowrap;border:0;border-radius:8px;background:#d5d9f5;color:#505982;padding:9px 12px;font-weight:650}.tabs-mobile button.active{background:var(--accent);color:#fff}.topbar{height:auto;min-height:70px;padding:14px 17px}.content{padding:17px}.layout{grid-template-columns:1fr}}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:13px}.stat strong{font-size:18px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.reportgrid{grid-template-columns:1fr}.topbar h1{font-size:17px}.topactions .btn{padding:8px 10px;font-size:11px}.panel{padding:14px}}
+.syncpill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#eef0ff;color:#4f578b;border:1px solid #d9def8}.syncdot{width:8px;height:8px;border-radius:50%;background:#9aa1c7}.syncpill.live .syncdot{background:#25b887}.syncpill.err .syncdot{background:#d66b82}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark">₹</div><div><b>Expense Ledger</b><small>PERSONAL FINANCE BOOK</small></div></div>
+ <div><div class="navlabel">WORKSPACE</div><nav class="nav"><button class="active" data-tab="dashboard"><span>◫</span> Overview</button><button data-tab="transactions"><span>↕</span> Transactions</button><button data-tab="groups"><span>▦</span> Groups</button><button data-tab="reports"><span>▤</span> Reports</button></nav></div>
+ <div><div class="navlabel">PREFERENCES</div><nav class="nav"><button data-tab="settings"><span>⚙</span> Currency & Settings</button></nav></div>
+ <div class="sidefoot">Main currency · INR ₹<br>Multi-currency ledger</div>
+</aside>
+<div class="main">
+ <div class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn secondary" id="backBtn" type="button" aria-label="Go back">← Back</button><div><h1 id="pageTitle">Overview</h1><p>Track every rupee, across all your currencies.</p></div></div><div class="topactions"><span id="syncStatusPill" class="syncpill" title="Supabase Room Sync Status"><span class="syncdot"></span><span id="syncStatusText">Offline / Local</span></span><button class="btn secondary" id="exportBtn">Export backup</button><button class="btn secondary" id="importBtn">Restore</button><input id="importFile" class="hidden" type="file" accept="application/json"></div></div>
+ <nav class="tabs-mobile"><button class="active" data-tab="dashboard">Overview</button><button data-tab="transactions">Transactions</button><button data-tab="groups">Groups</button><button data-tab="reports">Reports</button><button data-tab="settings">Settings</button></nav>
+ <main class="content">
+ <section id="dashboard">
+  <div class="stats"><div class="stat"><label>NET BALANCE · INR</label><strong id="balance">₹0.00</strong></div><div class="stat"><label>TOTAL INCOME · INR</label><strong class="green" id="income">₹0.00</strong></div><div class="stat"><label>TOTAL EXPENSE · INR</label><strong class="red" id="expense">₹0.00</strong></div><div class="stat"><label>ENTRIES</label><strong id="count">0</strong></div></div>
+  <div class="layout">
+   <div class="panel"><div class="sectionhead"><h2 id="formTitle">New ledger entry</h2><span class="tag">INR BASE</span></div>
+    <form id="entryForm"><input type="hidden" id="editId">
+     <div class="fields">
+      <div class="field"><label>ENTRY TYPE</label><select id="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+      <div class="field"><label>DATE</label><input id="date" type="date" required></div>
+      <div class="field"><label>CURRENCY</label><select id="currency"></select></div>
+      <div class="field"><label>RATE TO INR (1 UNIT)</label><input id="rate" type="number" min=".000001" step="any" required></div>
+      <div class="field full"><label>GROUP</label><select id="group"><option value="">No group</option></select></div>
+     </div>
+     <div class="itemhead"><b id="itemHeading">Expense categories</b><button type="button" class="btn secondary sm" id="addItem">+ Add category</button></div>
+     <div id="lineItems"></div>
+     <div class="hint" id="converted">INR equivalent: ₹0.00</div>
+     <div class="field" style="margin-top:13px"><label>ATTACH PHOTO (OPTIONAL)</label><div class="photoarea"><img id="photoPreview" class="preview" alt="Receipt preview"><div style="flex:1"><input id="photo" type="file" accept="image/*"><div class="hint">Attach a receipt, bill or other photo. Image is saved with this entry.</div></div><button type="button" class="btn danger sm hidden" id="removePhoto">Remove</button></div></div>
+     <div class="field" style="margin-top:12px"><label>NOTE</label><input id="note" placeholder="Optional description"></div>
+     <div class="actions"><button type="button" class="btn secondary" id="cancelEdit">Clear</button><button class="btn" type="submit" id="saveBtn">Save entry</button></div>
+    </form>
+   </div>
+   <div class="panel"><div class="sectionhead"><h2>Recent activity</h2><button class="btn secondary sm" onclick="showTab('transactions')">View all</button></div><div id="recent"></div></div>
+  </div>
+  <div class="panel" style="margin-top:15px"><div class="sectionhead"><h2>Group-wise overview</h2><button class="btn secondary sm" onclick="showTab('groups')">Manage groups</button></div><div id="dashboardGroups"></div></div>
+ </section>
+ <section id="transactions" class="hidden"><div class="panel"><div class="sectionhead"><h2>All transactions</h2><span class="tag" id="entryCount">0 entries</span></div><div class="toolbar"><input id="search" placeholder="Search category or note"><select id="filterGroup"><option value="">All groups</option></select><select id="filterType"><option value="">All types</option><option value="expense">Expense</option><option value="income">Income</option></select><select id="filterCurrency"><option value="">All currencies</option></select></div><div id="allEntries"></div></div></section>
+ <section id="groups" class="hidden"><div class="layout"><div class="panel"><h2>Create a group</h2><form id="groupForm"><div class="field"><label>GROUP NAME</label><input id="groupName" placeholder="e.g. Family, Office, Trip to India" required maxlength="45"></div><div class="field" style="margin-top:10px"><label>DESCRIPTION (OPTIONAL)</label><input id="groupDesc" placeholder="What is this group for?"></div><div class="field" style="margin-top:10px"><label>GROUP MAIN CURRENCY</label><select id="groupCurrency"></select><div class="hint">Choose a separate currency for this group. It will not change the app main currency.</div></div><div class="actions"><button class="btn">Create group</button></div></form><div class="notice">Groups help you organise entries by person, project, trip, household or any purpose. Transfer groups between phones using QR codes.</div></div><div class="panel"><div class="sectionhead"><h2>Your groups</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn secondary sm" id="shareAllGroupsQrBtn">All Groups QR</button><button type="button" class="btn sm" id="scanGroupQrBtn">Scan QR</button><button type="button" class="btn secondary sm" id="pairRoomQrBtn">Room QR</button></div></div><div id="groupList" class="groupcards"></div></div></div></section>
+ <section id="reports" class="hidden"><div class="sectionhead" style="margin-bottom:12px"><h2>Financial reports</h2><button class="btn" id="pdfBtn" type="button">Download PDF</button></div>
+ <div class="panel" style="margin-bottom:14px"><h2>Group-wise report</h2><div class="toolbar"><select id="groupReportSelect"><option value="">Select a group</option></select><button class="btn" id="groupPdfBtn" type="button">Download group PDF</button><button class="btn secondary" id="groupMailBtn" type="button">Send to email (PDF)</button><button class="btn whatsapp" id="groupWhatsappBtn" type="button">Send to WhatsApp (PDF)</button></div><div class="hint">On Android, Email & WhatsApp open the share sheet with the PDF attached (or download + open Gmail/WhatsApp if opened as a local file). On Windows, the PDF downloads automatically and opens your mail client / WhatsApp.</div></div>
+ <div class="stats"><div class="stat"><label>INCOME · INR</label><strong class="green" id="reportIncome">₹0</strong></div><div class="stat"><label>EXPENSE · INR</label><strong class="red" id="reportExpense">₹0</strong></div><div class="stat"><label>NET · INR</label><strong id="reportNet">₹0</strong></div><div class="stat"><label>TRANSACTIONS</label><strong id="reportCount">0</strong></div></div><div class="reportgrid"><div class="panel"><h2>Category-wise expenses · INR</h2><div id="categoryReport"></div></div><div class="panel"><h2>Group-wise totals · Group currency</h2><div id="groupReport"></div></div><div class="panel"><h2>Currency-wise totals</h2><div id="currencyReport"></div></div></div></section>
+ <section id="entryDetail" class="hidden"><div class="panel"><div class="sectionhead"><h2>Entry details</h2><button class="btn secondary" type="button" onclick="closeEntryDetail()">← Back to entries</button></div><div id="entryDetailContent"></div></div></section>
+ <section id="settings" class="hidden"><div class="layout"><div class="panel"><h2>Currency & exchange rates</h2><div class="fields"><div class="field"><label>MAIN CURRENCY</label><select id="baseCurrency"></select></div><div class="field"><label>RATE METHOD</label><select id="rateMethod"><option value="both">Automatic + manual</option><option value="manual">Manual only</option><option value="automatic">Automatic only</option></select></div></div><div class="notice">Each saved transaction keeps its own exchange rate, so changing today's rate will not alter previous entries.</div><div class="sectionhead"><h2 style="margin:5px 0">Rates to INR</h2><button class="btn sm" id="fetchRates">Fetch latest</button></div><div id="ratesList"></div><p class="hint" id="rateStatus">Automatic rates need an internet connection. You can also edit any rate manually.</p></div><div class="panel" style="margin-bottom:14px">
+ <h2>Supabase real-time room sync</h2>
+ <div class="fields">
+  <div class="field full"><label>SUPABASE PROJECT URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
+  <div class="field full"><label>SUPABASE ANON KEY</label><input id="sbKey" type="password" placeholder="eyJ..."></div>
+  <div class="field"><label>ROOM CODE</label><input id="sbRoom" placeholder="e.g. FAMILY-2026"></div>
+  <div class="field"><label>SYNC PHOTOS</label><select id="sbSyncPhotos"><option value="0">No (faster sync)</option><option value="1">Yes (may slow sync)</option></select></div>
+ </div>
+ <div class="actions" style="justify-content:flex-start">
+  <button type="button" class="btn sm" id="connectSbBtn">Connect &amp; Sync</button>
+  <button type="button" class="btn secondary sm" id="pullSbBtn">Pull now</button>
+  <button type="button" class="btn secondary sm" id="shareRoomQrBtn">Room QR</button>
+  <button type="button" class="btn danger sm" id="disconnectSbBtn">Disconnect</button>
+ </div>
+ <div class="notice">Requires table <code>public.ledger_rooms(room_id text primary key, payload jsonb not null, updated_at timestamptz)</code> with Realtime enabled.</div>
+</div>
+<div class="panel"><h2>Add a currency</h2><div class="field"><label>3-LETTER CURRENCY CODE</label><input id="newCurrency" maxlength="3" placeholder="AED"></div><div class="actions"><button class="btn" id="addCurrency">Add currency</button></div><div class="notice">Common currencies are preloaded. Set the exchange rate after adding a new currency.</div><h2 style="margin-top:25px">Device data</h2><p class="hint">Your ledger is stored locally in this browser. Export a backup before clearing browser data or switching devices.</p><button class="btn danger" id="clearData">Delete all transactions</button></div></div></section>
+ </main>
+</div></div>
+
+<!-- QR EXPORT MODAL -->
+<div id="qrExportModal" class="modal hidden" role="dialog" aria-modal="true">
+ <div class="modalcard">
+  <div class="sectionhead"><h2 id="qrExportTitle" style="margin:0">Group QR Code</h2><button type="button" class="btn secondary sm" id="closeQrExport">✕</button></div>
+  <p class="hint" id="qrExportHint">Scan this QR code from the second phone's Groups → Scan QR button.</p>
+  <div class="qrbox" id="qrCanvasContainer"></div>
+  <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px"><input type="checkbox" id="includeGroupTx" style="width:auto"> Include transactions in this group (only if small)</label>
+  <div class="field"><label>QR PAYLOAD (COPY / FALLBACK)</label><textarea id="qrPayloadText" rows="3" readonly></textarea></div>
+  <div class="actions"><button type="button" class="btn secondary sm" id="copyQrPayloadBtn">Copy code</button><button type="button" class="btn sm" id="closeQrExport2">Done</button></div>
+ </div>
+</div>
+
+<!-- QR SCAN / IMPORT MODAL -->
+<div id="qrScanModal" class="modal hidden" role="dialog" aria-modal="true">
+ <div class="modalcard">
+  <div class="sectionhead"><h2 style="margin:0">Import Groups via QR</h2><button type="button" class="btn secondary sm" id="closeQrScan">✕</button></div>
+  <p class="hint">Point your camera at the QR code shown on the first phone, or upload a QR screenshot / paste the code below.</p>
+  <video id="qrVideo" playsinline muted class="hidden"></video>
+  <canvas id="qrDecodeCanvas" class="hidden"></canvas>
+  <div id="qrScanStatus" class="hint" style="margin:6px 0">Camera idle.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+   <button type="button" class="btn sm" id="startCameraBtn">Start Camera</button>
+   <button type="button" class="btn secondary sm" id="stopCameraBtn">Stop Camera</button>
+   <label class="btn secondary sm" style="margin:0;cursor:pointer">Upload QR Image<input type="file" id="qrImageFile" accept="image/*" class="hidden"></label>
+  </div>
+  <div class="field"><label>OR PASTE QR CODE DATA</label><textarea id="qrPasteInput" rows="3" placeholder='{"v":1,"groups":[...]}'></textarea></div>
+  <div class="actions"><button type="button" class="btn" id="importQrPayloadBtn">Import Groups</button></div>
+ </div>
+</div>
+
+<script>
+const KEY='expenseLedgerBook_v2';
+const defaults={baseCurrency:"INR",method:'both',currencies:['INR','AED','USD','EUR','GBP','SAR','OMR','KWD','BHD'],rates:{INR:1,AED:22.7,USD:85.5,EUR:93,GBP:108,SAR:22.8,OMR:222,KWD:278,BHD:227},groups:[],transactions:[]};
+function load(){try{let d=JSON.parse(localStorage.getItem(KEY));if(!d){let old=JSON.parse(localStorage.getItem('expenseLedgerBook_v1'));if(old){d={...defaults,...old,groups:[],transactions:(old.transactions||[]).map(t=>({...t,items:[{category:t.category,amount:t.amount}]}))}}}if(d&&Array.isArray(d.transactions)){d={...defaults,...d};d.transactions=d.transactions.map(t=>t.items?t:{...t,items:[{category:t.category||'Other',amount:Number(t.amount)||0}]});return d}}catch(e){}return structuredClone(defaults)}
+let db=load(),photoData=null;
+const $=id=>document.getElementById(id);
+const money=(n,c=db.baseCurrency||'INR')=>{try{return new Intl.NumberFormat('en-IN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n)||0)}catch(e){return c+' '+Number(n||0).toFixed(2)}};
+const pdfMoney=(n,c=db.baseCurrency||'INR')=>`${c} ${Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const inCurrency=(amount,fromRate,toCode)=>amount*fromRate/(Number(db.rates[toCode])||1);
+const total=t=>t.items.reduce((s,x)=>s+Number(x.amount||0),0);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function currencyOptions(){let cur=$('currency').value;$('currency').innerHTML=db.currencies.map(c=>`<option value="${c}">${c}</option>`).join('');$('currency').value=db.currencies.includes(cur)?cur:(db.baseCurrency||'INR');$('filterCurrency').innerHTML='<option value="">All currencies</option>'+db.currencies.map(c=>`<option value="${c}">${c}</option>`).join('')}
+function groupOptions(){let val=$('group').value,filter=$('filterGroup').value;
+if($('groupCurrency')){let gc=$('groupCurrency').value;$('groupCurrency').innerHTML='<option value="">Use app main currency ('+db.baseCurrency+')</option>'+db.currencies.map(c=>`<option value="${c}">${c}</option>`).join('');$('groupCurrency').value=db.currencies.includes(gc)?gc:'';}
+$('baseCurrency').innerHTML=db.currencies.map(c=>`<option value="${c}">${c}</option>`).join('');
+$('baseCurrency').value=db.baseCurrency||'INR';$('group').innerHTML='<option value="">No group</option>'+db.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');$('filterGroup').innerHTML='<option value="">All groups</option>'+db.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');if($('groupReportSelect')){let gr=$('groupReportSelect').value;$('groupReportSelect').innerHTML='<option value="">Select a group</option>'+db.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');$('groupReportSelect').value=db.groups.some(g=>g.id===gr)?gr:'';}$('group').value=val;$('filterGroup').value=filter}
+function groupName(id){return db.groups.find(g=>g.id===id)?.name||'No group'}
+function addLine(category='',amount=''){let div=document.createElement('div');div.className='lineitem';div.innerHTML=`<input class="itemcat" list="cats" placeholder="Category (e.g. Food)" required value="${esc(category)}"><input class="itemamount" type="number" min=".000001" step="any" placeholder="Amount" required value="${esc(amount)}"><button type="button" title="Remove category">×</button>`;div.querySelector('button').onclick=()=>{if($('lineItems').children.length>1)div.remove();updateConverted()};div.querySelectorAll('input').forEach(x=>x.addEventListener('input',updateConverted));$('lineItems').append(div);updateConverted()}
+function lineTotal(){return [...document.querySelectorAll('.itemamount')].reduce((s,x)=>s+(Number(x.value)||0),0)}
+function updateConverted(){$('converted').textContent='Total '+money(lineTotal(),$('currency').value)+'  ·  INR equivalent '+money(lineTotal()*(Number($('rate').value)||0))}
+function resetForm(){ $('entryForm').reset();$('editId').value='';$('date').value=new Date().toISOString().slice(0,10);$('currency').value=db.baseCurrency||'INR';$('rate').value=db.rates[$('currency').value]||1;$('group').value='';$('lineItems').innerHTML='';addLine();photoData=null;showPhoto('');$('formTitle').textContent='New ledger entry';$('saveBtn').textContent='Save entry';updateConverted()}
+function showPhoto(src){$('photoPreview').src=src||'';$('photoPreview').style.display=src?'block':'none';$('removePhoto').classList.toggle('hidden',!src)}
+$('photo').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;if(f.size>3*1024*1024){alert('Please choose an image smaller than 3 MB.');e.target.value='';return}let r=new FileReader();r.onload=()=>{photoData=r.result;showPhoto(photoData)};r.readAsDataURL(f)});
+$('removePhoto').onclick=()=>{photoData=null;$('photo').value='';showPhoto('')};
+$('addItem').onclick=()=>addLine();$('currency').onchange=()=>{$('rate').value=db.rates[$('currency').value]||'';updateConverted()};$('rate').oninput=updateConverted;$('group').onchange=()=>{let g=db.groups.find(x=>x.id===$('group').value),c=(g&&g.currency)||db.baseCurrency||'INR';$('currency').value=c;$('rate').value=db.rates[c]||1;updateConverted()};
+function editEntry(id){let t=db.transactions.find(x=>x.id===id);if(!t)return;showTab('dashboard');$('editId').value=t.id;$('type').value=t.type;$('date').value=t.date;$('currency').value=t.currency;$('rate').value=t.rate;$('group').value=t.group||'';$('note').value=t.note||'';$('lineItems').innerHTML='';t.items.forEach(x=>addLine(x.category,x.amount));photoData=t.photo||null;showPhoto(photoData);$('formTitle').textContent='Edit ledger entry';$('saveBtn').textContent='Update entry';window.scrollTo({top:0,behavior:'smooth'})}
+function deleteEntry(id){if(confirm('Delete this entry?')){db.transactions=db.transactions.filter(t=>t.id!==id);save();render()}}
+window.editEntry=editEntry;window.deleteEntry=deleteEntry;
+function table(items,actions=true){if(!items.length)return '<div class="empty">No entries found.</div>';return `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Categories</th><th>Group</th><th class="num">Amount</th><th class="num">INR</th>${actions?'<th>Manage</th>':''}</tr></thead><tbody>${items.map(t=>`<tr><td>${esc(t.date)}</td><td><span class="tag ${t.type==='expense'?'exp':''}">${t.type}</span></td><td>${t.items.map(x=>`<div><b>${esc(x.category)}</b> <span class="muted">${money(x.amount,t.currency)}</span></div>`).join('')}${t.photo?'<div class="hint">📷 Photo attached</div>':''}</td><td>${esc(groupName(t.group))}</td><td class="num">${money(total(t),t.currency)}</td><td class="num">${money(inCurrency(total(t),t.rate,db.baseCurrency||'INR'),db.baseCurrency)}</td>${actions?`<td><button class="btn secondary sm" onclick="viewEntry('${t.id}')">View</button> <button class="btn secondary sm" onclick="editEntry('${t.id}')">Edit</button> <button class="btn danger sm" onclick="deleteEntry('${t.id}')">Delete</button></td>`:''}</tr>`).join('')}</tbody></table></div>`}
+function totals(){let income=0,expense=0;db.transactions.forEach(t=>{let v=inCurrency(total(t),t.rate,db.baseCurrency||'INR');t.type==='income'?income+=v:expense+=v});return {income,expense,net:income-expense}}
+function render(){currencyOptions();groupOptions();let t=totals();document.querySelector('#dashboard .stats .stat:nth-child(1) label').textContent='NET BALANCE · '+db.baseCurrency;document.querySelector('#dashboard .stats .stat:nth-child(2) label').textContent='TOTAL INCOME · '+db.baseCurrency;document.querySelector('#dashboard .stats .stat:nth-child(3) label').textContent='TOTAL EXPENSE · '+db.baseCurrency;$('balance').textContent=money(t.net,db.baseCurrency);$('income').textContent=money(t.income,db.baseCurrency);$('expense').textContent=money(t.expense,db.baseCurrency);$('count').textContent=db.transactions.length;let sorted=[...db.transactions].sort((a,b)=>b.date.localeCompare(a.date));$('recent').innerHTML=table(sorted.slice(0,6),false);renderEntries();renderGroups();renderDashboardGroups();renderReports();renderRates();document.querySelector('.sidefoot').innerHTML='Main currency · '+esc(db.baseCurrency)+'<br>Multi-currency ledger'}
+function renderEntries(){let q=$('search').value.toLowerCase(),g=$('filterGroup').value,ty=$('filterType').value,c=$('filterCurrency').value;let a=[...db.transactions].filter(t=>(!q||(t.note+' '+t.items.map(x=>x.category).join(' ')).toLowerCase().includes(q))&&(!g||t.group===g)&&(!ty||t.type===ty)&&(!c||t.currency===c)).sort((a,b)=>b.date.localeCompare(a.date));$('entryCount').textContent=a.length+' entries';$('allEntries').innerHTML=table(a)}
+
+function renderDashboardGroups(){let el=$('dashboardGroups');if(!el)return;if(!db.groups.length){el.innerHTML='<div class="empty">No groups created yet. Create a group to see its entries and totals here.</div>';return}el.innerHTML='<div class="tablewrap"><table style="min-width:590px"><thead><tr><th>Group</th><th>Entries</th><th>Income</th><th>Expense</th><th>Net</th><th></th></tr></thead><tbody>'+db.groups.map(g=>{let a=db.transactions.filter(t=>t.group===g.id),inc=a.filter(t=>t.type==='income').reduce((v,t)=>v+inCurrency(total(t),t.rate,g.currency||db.baseCurrency),0),out=a.filter(t=>t.type==='expense').reduce((v,t)=>v+inCurrency(total(t),t.rate,g.currency||db.baseCurrency),0),c=g.currency||db.baseCurrency;return `<tr><td><b>${esc(g.name)}</b><div class="hint">${esc(c)}</div></td><td>${a.length}</td><td>${money(inc,c)}</td><td>${money(out,c)}</td><td>${money(inc-out,c)}</td><td><button class="btn secondary sm" onclick="viewGroupEntries('${g.id}')">View entries</button></td></tr>`}).join('')+'</tbody></table></div>';}
+window.viewGroupEntries=id=>{showTab('transactions');$('filterGroup').value=id;renderEntries();};
+function renderGroups(){$('groupList').innerHTML=db.groups.length?db.groups.map(g=>{let a=db.transactions.filter(t=>t.group===g.id),v=a.reduce((s,t)=>s+(t.type==='expense'?inCurrency(total(t),t.rate,g.currency||db.baseCurrency):-inCurrency(total(t),t.rate,g.currency||db.baseCurrency)),0);return `<div class="groupcard"><div class="sectionhead"><b>${esc(g.name)}</b><button class="btn danger sm" onclick="deleteGroup('${g.id}')">×</button></div><div class="muted">${esc(g.desc||'No description')}</div><div class="field" style="margin-top:10px"><label>GROUP MAIN CURRENCY</label><select onchange="changeGroupCurrency('${g.id}',this.value)"><option value="" ${!g.currency?'selected':''}>Use app main currency (${esc(db.baseCurrency)})</option>${db.currencies.map(c=>`<option value="${c}" ${g.currency===c?'selected':''}>${c}</option>`).join('')}</select></div><p><b>${a.length}</b> entries · ${money(v,g.currency||db.baseCurrency)} net expense</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn secondary sm" onclick="viewGroupEntries('${g.id}')">View entries</button><button class="btn sm" onclick="openGroupQr('${g.id}')">QR Share</button></div></div>`}).join(''):'<div class="empty">Create your first group to organise transactions.</div>'}
+window.changeGroupCurrency=(id,c)=>{let g=db.groups.find(x=>x.id===id);if(!g)return;g.currency=c||'';save();render()};
+window.deleteGroup=id=>{if(db.transactions.some(t=>t.group===id)){alert('This group has transactions. Move or edit those entries before deleting the group.');return}if(confirm('Delete this group?')){db.groups=db.groups.filter(g=>g.id!==id);save();render()}};
+
+// --- QR GROUP SHARING & SCANNING ---
+let qrExportTargetIds = [];
+function buildQrPayload(groupIds, includeTx){
+  const groups = db.groups.filter(g => groupIds.includes(g.id));
+  const payload = { v: 1, groups };
+  if(includeTx){
+    payload.transactions = db.transactions
+      .filter(t => groupIds.includes(t.group))
+      .map(({photo, ...rest}) => rest); // omit large base64 photos for QR
+  }
+  return JSON.stringify(payload);
+}
+
+function renderQrExport(){
+  const includeTx = $('includeGroupTx').checked;
+  const payload = buildQrPayload(qrExportTargetIds, includeTx);
+  $('qrPayloadText').value = payload;
+  const box = $('qrCanvasContainer');
+  box.innerHTML = '';
+  if(payload.length > 2200){
+    box.innerHTML = `<div class="hint" style="color:var(--red)">Data is too large (${payload.length} chars) for a single QR code. Uncheck "Include transactions" or copy the JSON payload below.</div>`;
+    return;
+  }
+  if(window.QRCode){
+    new QRCode(box, { text: payload, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+  }else{
+    box.innerHTML = '<div class="hint">QR library unavailable offline. Copy the code below.</div>';
+  }
+}
+
+window.openGroupQr = id => {
+  const g = db.groups.find(x => x.id === id);
+  if(!g) return;
+  qrExportTargetIds = [id];
+  $('qrExportTitle').textContent = `QR · ${g.name}`;
+  $('includeGroupTx').checked = false;
+  renderQrExport();
+  $('qrExportModal').classList.remove('hidden');
+};
+
+$('shareAllGroupsQrBtn').onclick = () => {
+  if(!db.groups.length){ alert('No groups to share.'); return; }
+  qrExportTargetIds = db.groups.map(g => g.id);
+  $('qrExportTitle').textContent = 'QR · All Groups';
+  $('includeGroupTx').checked = false;
+  renderQrExport();
+  $('qrExportModal').classList.remove('hidden');
+};
+
+$('includeGroupTx').onchange = renderQrExport;
+$('copyQrPayloadBtn').onclick = () => {
+  navigator.clipboard?.writeText($('qrPayloadText').value).then(()=>alert('QR code text copied.')).catch(()=>{ $('qrPayloadText').select(); document.execCommand('copy'); alert('Copied.'); });
+};
+$('closeQrExport').onclick = $('closeQrExport2').onclick = () => $('qrExportModal').classList.add('hidden');
+
+let qrStream = null, qrRafId = null;
+function stopQrCamera(){
+  if(qrRafId){ cancelAnimationFrame(qrRafId); qrRafId = null; }
+  if(qrStream){ qrStream.getTracks().forEach(t=>t.stop()); qrStream = null; }
+  $('qrVideo').classList.add('hidden');
+  $('qrScanStatus').textContent = 'Camera stopped.';
+}
+
+function handleDecodedQr(raw){
+  $('qrPasteInput').value = raw;
+  importGroupsFromPayload(raw);
+}
+
+function importGroupsFromPayload(raw){
+  try{
+    const data = JSON.parse(raw);
+    if(!Array.isArray(data.groups)) throw new Error('Invalid format');
+    let added = 0, updated = 0;
+    const idMap = {};
+    data.groups.forEach(g => {
+      if(!g || !g.name) return;
+      const existing = db.groups.find(x => x.id === g.id || x.name.toLowerCase() === String(g.name).trim().toLowerCase());
+      if(existing){
+        idMap[g.id] = existing.id;
+        existing.desc = g.desc ?? existing.desc;
+        if(g.currency) existing.currency = g.currency;
+        updated++;
+      }else{
+        const newId = String(g.id || (Date.now() + Math.random()));
+        idMap[g.id] = newId;
+        db.groups.push({ id: newId, name: String(g.name).trim(), desc: g.desc || '', currency: g.currency || '' });
+        added++;
+      }
+    });
+    let txAdded = 0;
+    if(Array.isArray(data.transactions)){
+      data.transactions.forEach(t => {
+        if(!t || !t.id || db.transactions.some(x => x.id === t.id)) return;
+        const mappedGroup = t.group ? (idMap[t.group] || t.group) : '';
+        db.transactions.push({ ...t, group: mappedGroup, photo: t.photo || null });
+        txAdded++;
+      });
+    }
+    save();
+    render();
+    stopQrCamera();
+    $('qrScanModal').classList.add('hidden');
+    alert(`Groups imported: ${added} added, ${updated} updated${txAdded ? `, ${txAdded} transactions added` : ''}.`);
+  }catch(e){
+    $('qrScanStatus').textContent = 'Invalid QR data. Check the code and try again.';
+  }
+}
+
+$('scanGroupQrBtn').onclick = () => {
+  $('qrPasteInput').value = '';
+  $('qrScanStatus').textContent = 'Tap Start Camera or Upload QR Image.';
+  $('qrScanModal').classList.remove('hidden');
+};
+$('closeQrScan').onclick = () => { stopQrCamera(); $('qrScanModal').classList.add('hidden'); };
+$('stopCameraBtn').onclick = stopQrCamera;
+
+$('startCameraBtn').onclick = async () => {
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $('qrScanStatus').textContent = 'Camera not available here. Use Upload QR Image or Paste.';
+    return;
+  }
+  try{
+    stopQrCamera();
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = $('qrVideo');
+    video.srcObject = qrStream;
+    video.classList.remove('hidden');
+    await video.play();
+    $('qrScanStatus').textContent = 'Scanning…';
+    const canvas = $('qrDecodeCanvas');
+    const ctx = canvas.getContext('2d');
+    const tick = () => {
+      if(!qrStream) return;
+      if(video.readyState === video.HAVE_ENOUGH_DATA){
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR ? jsQR(img.data, img.width, img.height) : null;
+        if(code && code.data){
+          handleDecodedQr(code.data);
+          return;
+        }
+      }
+      qrRafId = requestAnimationFrame(tick);
+    };
+    qrRafId = requestAnimationFrame(tick);
+  }catch(err){
+    $('qrScanStatus').textContent = 'Camera permission denied or unavailable (HTTPS required on some browsers).';
+  }
+};
+
+$('qrImageFile').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = $('qrDecodeCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = img.width; canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = window.jsQR ? jsQR(data.data, data.width, data.height) : null;
+      if(code && code.data) handleDecodedQr(code.data);
+      else $('qrScanStatus').textContent = 'Could not detect a QR code in that image.';
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+  e.target.value = '';
+};
+
+$('importQrPayloadBtn').onclick = () => importGroupsFromPayload($('qrPasteInput').value.trim());
+
+function renderReports(){let t=totals();$('reportIncome').textContent=money(t.income,db.baseCurrency);$('reportExpense').textContent=money(t.expense,db.baseCurrency);$('reportNet').textContent=money(t.net,db.baseCurrency);$('reportCount').textContent=db.transactions.length;let cats={};db.transactions.filter(x=>x.type==='expense').forEach(x=>x.items.forEach(i=>cats[i.category]=(cats[i.category]||0)+inCurrency(Number(i.amount),x.rate,db.baseCurrency||'INR')));$('categoryReport').innerHTML=Object.keys(cats).length?smallTable(Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([a,b])=>[a,money(b,db.baseCurrency)]),['Category','Expense '+db.baseCurrency]):'<div class="empty">No expenses yet.</div>';let gs=db.groups.map(g=>[g.name,db.transactions.filter(x=>x.group===g.id&&x.type==='expense').reduce((s,x)=>s+inCurrency(total(x),x.rate,g.currency||db.baseCurrency),0)]).filter(x=>x[1]>0);$('groupReport').innerHTML=gs.length?smallTable(gs.map(x=>[x[0],money(x[1],db.groups.find(g=>g.name===x[0])?.currency||db.baseCurrency)]),['Group','Expense in group currency']):'<div class="empty">No grouped expenses yet.</div>';let cs={};db.transactions.forEach(x=>{let z=cs[x.currency]||(cs[x.currency]={in:0,out:0});z[x.type==='income'?'in':'out']+=total(x)});$('currencyReport').innerHTML=Object.keys(cs).length?smallTable(Object.entries(cs).map(([c,v])=>[c,`Income ${money(v.in,c)} · Expense ${money(v.out,c)}`]),['Currency','Totals']):'<div class="empty">No data yet.</div>'}
+function smallTable(rows,heads){return `<div class="tablewrap"><table style="min-width:0"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function renderRates(){$('ratesList').innerHTML=db.currencies.filter(c=>c!=='INR').map(c=>`<div class="lineitem" style="grid-template-columns:60px 1fr 40px;align-items:center"><b>${c}</b><input type="number" min=".000001" step="any" value="${db.rates[c]||''}" onchange="changeRate('${c}',this.value)"><span class="hint">INR</span></div>`).join('')}
+window.changeRate=(c,v)=>{if(Number(v)>0){db.rates[c]=Number(v);save();if($('currency').value===c)$('rate').value=v;updateConverted()}};
+let tabHistory=['dashboard'];
+function showTab(id,fromBack=false){if(!fromBack && tabHistory[tabHistory.length-1]!==id)tabHistory.push(id);document.querySelectorAll('main.content>section').forEach(s=>s.classList.toggle('hidden',s.id!==id));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));$('pageTitle').textContent=({dashboard:'Overview',transactions:'Transactions',groups:'Groups',reports:'Reports',settings:'Currency & Settings'})[id];if(id==='transactions')renderEntries();$('backBtn').disabled=tabHistory.length<2}
+function goBack(){if(tabHistory.length>1)tabHistory.pop();let prev=tabHistory[tabHistory.length-1]||'dashboard';showTab(prev,true)}
+$('backBtn').onclick=goBack;
+function viewEntry(id){let t=db.transactions.find(x=>x.id===id);if(!t)return;let g=groupName(t.group);$('entryDetailContent').innerHTML=`<div class="fields"><div><label>DATE</label><p>${esc(t.date)}</p></div><div><label>TYPE</label><p>${esc(t.type)}</p></div><div><label>GROUP</label><p>${esc(g)}</p></div><div><label>CURRENCY</label><p>${esc(t.currency)} · Rate to INR ${Number(t.rate).toFixed(5)}</p></div><div class="field full"><label>CATEGORIES AND AMOUNTS</label>${t.items.map(x=>`<p>${esc(x.category)} — <b>${money(x.amount,t.currency)}</b></p>`).join('')}</div><div><label>TOTAL</label><p><b>${money(total(t),t.currency)}</b></p></div><div><label>MAIN CURRENCY EQUIVALENT</label><p><b>${money(inCurrency(total(t),t.rate,db.baseCurrency),db.baseCurrency)}</b></p></div><div class="field full"><label>NOTE</label><p>${esc(t.note||'—')}</p></div>${t.photo?`<div class="field full"><label>ATTACHED PHOTO</label><img src="${t.photo}" alt="Receipt photo" style="max-width:100%;max-height:360px;border-radius:12px"></div>`:''}</div><div class="actions"><button class="btn secondary" onclick="editEntry('${t.id}')">Edit entry</button></div>`;showTab('entryDetail')}
+function closeEntryDetail(){showTab('transactions')}
+window.viewEntry=viewEntry;window.closeEntryDetail=closeEntryDetail;
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('entryForm').onsubmit=e=>{e.preventDefault();let items=[...$('lineItems').querySelectorAll('.lineitem')].map(r=>({category:r.querySelector('.itemcat').value.trim(),amount:Number(r.querySelector('.itemamount').value)}));if(!items.length||items.some(x=>!x.category||!(x.amount>0))){alert('Enter a category and positive amount for each line.');return}let id=$('editId').value,t={id:id||String(Date.now()),type:$('type').value,date:$('date').value,currency:$('currency').value,rate:Number($('rate').value),group:$('group').value,items,note:$('note').value.trim(),photo:photoData};if(!(t.rate>0)){alert('Enter a valid exchange rate.');return}if(id){let i=db.transactions.findIndex(x=>x.id===id);if(i>=0)db.transactions[i]=t}else db.transactions.push(t);db.rates[t.currency]=t.rate;save();resetForm();render()};
+$('cancelEdit').onclick=resetForm;
+$('groupForm').onsubmit=e=>{e.preventDefault();let name=$('groupName').value.trim();if(db.groups.some(g=>g.name.toLowerCase()===name.toLowerCase())){alert('A group with this name already exists.');return}db.groups.push({id:String(Date.now()),name,desc:$('groupDesc').value.trim(),currency:$('groupCurrency').value||''});save();$('groupForm').reset();render()};
+['search','filterGroup','filterType','filterCurrency'].forEach(id=>$(id).addEventListener('input',renderEntries));
+$('baseCurrency').value=db.baseCurrency||'INR';$('baseCurrency').onchange=()=>{db.baseCurrency=$('baseCurrency').value;save();currencyOptions();groupOptions();resetForm();render()};$('rateMethod').value=db.method;$('rateMethod').onchange=()=>{db.method=$('rateMethod').value;save()};
+$('addCurrency').onclick=()=>{let c=$('newCurrency').value.trim().toUpperCase();if(!/^[A-Z]{3}$/.test(c)||db.currencies.includes(c)){alert('Enter a new valid 3-letter currency code.');return}db.currencies.push(c);db.rates[c]=1;$('newCurrency').value='';save();render()};
+$('fetchRates').onclick=async()=>{if(db.method==='manual'){alert('Select Automatic + manual or Automatic only first.');return}let b=$('fetchRates');b.disabled=true;b.textContent='Fetching…';try{let r=await fetch('https://open.er-api.com/v6/latest/INR'),d=await r.json();if(d.result!=='success')throw Error();db.currencies.forEach(c=>{if(c!=='INR'&&d.rates[c]>0)db.rates[c]=1/d.rates[c]});save();render();$('rateStatus').textContent='Exchange rates refreshed: '+new Date().toLocaleString()}catch(e){$('rateStatus').textContent='Unable to fetch rates. Check internet or enter them manually.'}finally{b.disabled=false;b.textContent='Fetch latest'}};
+
+// --- PDF GENERATION & FIXED EMAIL/WHATSAPP SHARING ---
+function getPdfDoc(){
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    alert('PDF library is still loading or you are offline. Please connect to the internet and try again.');
+    return null;
+  }
+  return new window.jspdf.jsPDF({orientation:'p', unit:'mm', format:'a4'});
+}
+
+function buildMainReportPdf(){
+  const doc = getPdfDoc(); if(!doc) return null;
+  const t = totals();
+  doc.setFontSize(18);
+  doc.text('Expense Ledger Report', 14, 18);
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text(`Generated: ${new Date().toLocaleString()} | Main Currency: ${db.baseCurrency}`, 14, 24);
+  doc.text(`Income: ${pdfMoney(t.income,db.baseCurrency)}   |   Expense: ${pdfMoney(t.expense,db.baseCurrency)}   |   Net: ${pdfMoney(t.net,db.baseCurrency)}   |   Entries: ${db.transactions.length}`, 14, 31);
+
+  const rows = [...db.transactions].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>[
+    x.date,
+    x.type,
+    x.items.map(i=>`${i.category} (${pdfMoney(i.amount,x.currency)})`).join('; '),
+    groupName(x.group),
+    pdfMoney(total(x),x.currency),
+    pdfMoney(inCurrency(total(x),x.rate,db.baseCurrency),db.baseCurrency)
+  ]);
+
+  doc.autoTable({
+    startY: 37,
+    head: [['Date','Type','Categories','Group','Amount',`Eq. (${db.baseCurrency})`]],
+    body: rows,
+    styles: {fontSize: 8, cellPadding: 2.5},
+    headStyles: {fillColor: [139,145,217]}
+  });
+  return doc;
+}
+
+function buildGroupReportPdf(r){
+  const doc = getPdfDoc(); if(!doc) return null;
+  doc.setFontSize(18);
+  doc.text(`${r.g.name} - Group Report`, 14, 18);
+  doc.setFontSize(10);
+  doc.setTextColor(100);
+  doc.text(`Generated: ${new Date().toLocaleString()} | Currency: ${r.c}`, 14, 24);
+  doc.text(`Income: ${pdfMoney(r.income,r.c)}   |   Expense: ${pdfMoney(r.expense,r.c)}   |   Net Balance: ${pdfMoney(r.net,r.c)}   |   Entries: ${r.rows.length}`, 14, 31);
+
+  const rows = r.rows.map(x=>[
+    x.date,
+    x.type,
+    x.items.map(i=>`${i.category} (${pdfMoney(i.amount,x.currency)})`).join('; '),
+    x.note || '',
+    pdfMoney(inCurrency(total(x),x.rate,r.c),r.c)
+  ]);
+
+  doc.autoTable({
+    startY: 37,
+    head: [['Date','Type','Categories','Note',`Total (${r.c})`]],
+    body: rows,
+    styles: {fontSize: 8.5, cellPadding: 2.5},
+    headStyles: {fillColor: [139,145,217]}
+  });
+  return doc;
+}
+
+function safeFileName(name){
+  return name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'report';
+}
+
+function triggerDownload(blob, fileName){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+}
+
+$('pdfBtn').onclick=()=>{
+  const doc = buildMainReportPdf();
+  if(doc) triggerDownload(doc.output('blob'), `expense-ledger-report-${new Date().toISOString().slice(0,10)}.pdf`);
+};
+
+function makeGroupReport(id){
+ let g=db.groups.find(x=>x.id===id);if(!g){alert('Please select a group.');return null}
+ let c=g.currency||db.baseCurrency,rows=db.transactions.filter(x=>x.group===id).sort((a,b)=>b.date.localeCompare(a.date));
+ let income=rows.filter(x=>x.type==='income').reduce((a,x)=>a+inCurrency(total(x),x.rate,c),0);
+ let expense=rows.filter(x=>x.type==='expense').reduce((a,x)=>a+inCurrency(total(x),x.rate,c),0);
+ return {g,c,rows,income,expense,net:income-expense};
+}
+
+$('groupPdfBtn').onclick=()=>{
+  const r = makeGroupReport($('groupReportSelect').value); if(!r) return;
+  const doc = buildGroupReportPdf(r);
+  if(doc) triggerDownload(doc.output('blob'), `${safeFileName(r.g.name)}-report.pdf`);
+};
+
+async function shareGroupPdf(channel){
+  const r = makeGroupReport($('groupReportSelect').value); if(!r) return;
+  const doc = buildGroupReportPdf(r); if(!doc) return;
+  const fileName = `${safeFileName(r.g.name)}-report.pdf`;
+  const pdfBlob = doc.output('blob');
+  const pdfFile = new File([pdfBlob], fileName, {type:'application/pdf'});
+  const summaryText = `${r.g.name} - Group Report\nCurrency: ${r.c}\nIncome: ${pdfMoney(r.income,r.c)}\nExpenses: ${pdfMoney(r.expense,r.c)}\nNet Balance: ${pdfMoney(r.net,r.c)}\nEntries: ${r.rows.length}`;
+
+  if(navigator.canShare && navigator.canShare({files:[pdfFile]})){
+    try{
+      await navigator.share({ title: `${r.g.name} - Expense Ledger Report`, text: summaryText, files: [pdfFile] });
+      return;
+    }catch(err){ if(err.name === 'AbortError') return; }
+  }
+
+  triggerDownload(pdfBlob, fileName);
+  if(channel === 'whatsapp'){
+    setTimeout(()=>window.open(`https://wa.me/?text=${encodeURIComponent(summaryText + '\n\n(PDF downloaded — please attach ' + fileName + ')')}`, '_blank'), 350);
+  }else{
+    const subject = encodeURIComponent(`${r.g.name} - Expense Ledger Report`);
+    const body = encodeURIComponent(summaryText + `\n\nPlease attach the downloaded PDF file (${fileName}) before sending.`);
+    setTimeout(()=>{ const a=document.createElement('a'); a.href=`mailto:?subject=${subject}&body=${body}`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }, 350);
+  }
+}
+
+$('groupMailBtn').onclick = () => shareGroupPdf('email');
+$('groupWhatsappBtn').onclick = () => shareGroupPdf('whatsapp');
+
+$('exportBtn').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='expense-ledger-backup.json';a.click();URL.revokeObjectURL(u)};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.transactions)||!d.rates)throw Error();if(!confirm('Replace current ledger with this backup?'))return;db={...defaults,...d};db.baseCurrency=db.baseCurrency||'INR';db.groups=db.groups||[];db.transactions=db.transactions.map(t=>t.items?t:{...t,items:[{category:t.category||'Other',amount:t.amount}]});save();render();alert('Backup restored.')}catch(e){alert('This backup file is not valid.')}e.target.value=''};
+$('clearData').onclick=()=>{if(confirm('Delete every transaction? This cannot be undone.')){db.transactions=[];save();render()}};
+$('date').value=new Date().toISOString().slice(0,10);$('baseCurrency').value=db.baseCurrency||'INR';currencyOptions();groupOptions();$('currency').value=db.baseCurrency||'INR';$('rate').value=db.rates[$('currency').value]||1;addLine();render();
+</script>
+<datalist id="cats"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Salary</option><option>Business</option><option>Travel</option><option>Other</option></datalist>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// --- SUPABASE REAL-TIME ROOM SYNC & QR ROOM PAIRING ---
+const SB_CFG_KEY = 'expenseLedgerSupabaseCfg_v1';
+let sbCfg = (() => {
+  try { return JSON.parse(localStorage.getItem(SB_CFG_KEY)) || {}; } catch (e) { return {}; }
+})();
+let sbClient = null, sbChannel = null, sbApplyingRemote = false, sbPushTimer = null;
+
+function setSyncStatus(mode, text) {
+  const pill = $('syncStatusPill'), label = $('syncStatusText');
+  if (!pill || !label) return;
+  pill.classList.remove('live', 'err');
+  if (mode) pill.classList.add(mode);
+  label.textContent = text;
+}
+
+function getRoomId() {
+  const qRoom = new URLSearchParams(location.search).get('room');
+  return (qRoom || sbCfg.roomId || '').trim();
+}
+
+function loadSbForm() {
+  if ($('sbUrl')) $('sbUrl').value = sbCfg.url || '';
+  if ($('sbKey')) $('sbKey').value = sbCfg.key || '';
+  if ($('sbRoom')) $('sbRoom').value = getRoomId();
+  if ($('sbSyncPhotos')) $('sbSyncPhotos').value = sbCfg.syncPhotos ? '1' : '0';
+}
+
+function buildRemotePayload() {
+  const syncPhotos = !!sbCfg.syncPhotos;
+  return {
+    ...db,
+    transactions: syncPhotos ? db.transactions : db.transactions.map(({ photo, ...rest }) => rest)
+  };
+}
+
+function applyRemoteDb(next) {
+  if (!next || !Array.isArray(next.transactions)) return;
+  sbApplyingRemote = true;
+  db = {
+    ...defaults,
+    ...next,
+    baseCurrency: next.baseCurrency || 'INR',
+    currencies: Array.isArray(next.currencies) && next.currencies.length ? next.currencies : defaults.currencies,
+    rates: { ...defaults.rates, ...(next.rates || {}) },
+    groups: Array.isArray(next.groups) ? next.groups : [],
+    transactions: next.transactions.map(t => t.items ? t : { ...t, items: [{ category: t.category || 'Other', amount: Number(t.amount) || 0 }] })
+  };
+  localStorage.setItem(KEY, JSON.stringify(db));
+  render();
+  sbApplyingRemote = false;
+}
+
+async function pullSupabaseRoom(silent = false) {
+  const roomId = getRoomId();
+  if (!sbClient || !roomId) return;
+  try {
+    const { data, error } = await sbClient
+      .from('ledger_rooms')
+      .select('payload')
+      .eq('room_id', roomId)
+      .maybeSingle();
+    if (error) throw error;
+    if (data && data.payload) {
+      applyRemoteDb(data.payload);
+      setSyncStatus('live', `Live · ${roomId}`);
+    } else {
+      setSyncStatus('live', `Ready · ${roomId}`);
+    }
+  } catch (e) {
+    setSyncStatus('err', 'Sync error');
+    if (!silent) alert('Supabase pull failed: ' + (e.message || e));
+  }
+}
+
+function scheduleSupabasePush() {
+  const roomId = getRoomId();
+  if (!sbClient || !roomId || sbApplyingRemote) return;
+  clearTimeout(sbPushTimer);
+  sbPushTimer = setTimeout(async () => {
+    try {
+      const payload = buildRemotePayload();
+      const { error } = await sbClient
+        .from('ledger_rooms')
+        .upsert({ room_id: roomId, payload, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      setSyncStatus('live', `Live · ${roomId}`);
+    } catch (e) {
+      setSyncStatus('err', 'Push failed');
+    }
+  }, 350);
+}
+
+async function connectSupabaseRoom(opts = {}) {
+  const url = ($('sbUrl')?.value ?? sbCfg.url ?? '').trim();
+  const key = ($('sbKey')?.value ?? sbCfg.key ?? '').trim();
+  const roomId = ($('sbRoom')?.value ?? getRoomId()).trim();
+  const syncPhotos = $('sbSyncPhotos') ? $('sbSyncPhotos').value === '1' : !!sbCfg.syncPhotos;
+
+  sbCfg = { url, key, roomId, syncPhotos };
+  localStorage.setItem(SB_CFG_KEY, JSON.stringify(sbCfg));
+
+  if (!url || !key || !roomId || !window.supabase) {
+    setSyncStatus('', 'Offline / Local');
+    if (!opts.silent) alert('Enter Supabase URL, Anon Key, and Room Code.');
+    return;
+  }
+
+  if (sbChannel && sbClient) {
+    try { await sbClient.removeChannel(sbChannel); } catch (e) {}
+    sbChannel = null;
+  }
+
+  sbClient = window.supabase.createClient(url, key);
+  setSyncStatus('', `Connecting · ${roomId}`);
+  await pullSupabaseRoom(true);
+
+  sbChannel = sbClient
+    .channel(`ledger-room-${roomId}`)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'ledger_rooms',
+      filter: `room_id=eq.${roomId}`
+    }, (payload) => {
+      const next = payload.new && payload.new.payload;
+      if (next) applyRemoteDb(next);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') setSyncStatus('live', `Live · ${roomId}`);
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setSyncStatus('err', 'Realtime error');
+    });
+
+  // Push local state if remote room was empty
+  const { data } = await sbClient.from('ledger_rooms').select('room_id').eq('room_id', roomId).maybeSingle();
+  if (!data) scheduleSupabasePush();
+}
+
+async function disconnectSupabaseRoom() {
+  if (sbChannel && sbClient) {
+    try { await sbClient.removeChannel(sbChannel); } catch (e) {}
+  }
+  sbChannel = null;
+  sbClient = null;
+  setSyncStatus('', 'Offline / Local');
+}
+
+function openRoomQrModal() {
+  const roomId = getRoomId();
+  if (!roomId) { alert('Set a Room Code in Settings → Supabase real-time room sync first.'); return; }
+  const joinUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}`;
+  const payload = JSON.stringify({
+    type: 'ledger_room_pair',
+    v: 1,
+    roomId,
+    url: sbCfg.url || '',
+    key: sbCfg.key || '',
+    joinUrl
+  });
+  qrExportTargetIds = [];
+  $('qrExportTitle').textContent = `Room QR · ${roomId}`;
+  $('qrExportHint').textContent = 'Scan this QR code on the second phone to join this live Supabase room.';
+  $('includeGroupTx').parentElement.classList.add('hidden');
+  $('qrPayloadText').value = payload;
+  const box = $('qrCanvasContainer');
+  box.innerHTML = '';
+  if (window.QRCode) {
+    new QRCode(box, { text: payload.length <= 2200 ? payload : joinUrl, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+  }
+  $('qrExportModal').classList.remove('hidden');
+}
+
+// Wrap save() to trigger Supabase push
+const _origSave = save;
+save = function() {
+  _origSave();
+  scheduleSupabasePush();
+};
+
+// Intercept QR room-pairing payloads during import
+const _origImportGroupsFromPayload = importGroupsFromPayload;
+importGroupsFromPayload = function(raw) {
+  try {
+    const data = JSON.parse(raw);
+    if (data && data.type === 'ledger_room_pair' && data.roomId) {
+      sbCfg = {
+        ...sbCfg,
+        roomId: String(data.roomId).trim(),
+        url: (data.url || sbCfg.url || '').trim(),
+        key: (data.key || sbCfg.key || '').trim()
+      };
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify(sbCfg));
+      loadSbForm();
+      stopQrCamera();
+      $('qrScanModal').classList.add('hidden');
+      connectSupabaseRoom({ silent: true });
+      alert(`Joined live room: ${sbCfg.roomId}`);
+      return;
+    }
+  } catch (e) {}
+  _origImportGroupsFromPayload(raw);
+};
+
+// Restore checkbox visibility when closing QR Export modal
+const _origCloseQrExportHandler = $('closeQrExport').onclick;
+$('closeQrExport').onclick = $('closeQrExport2').onclick = () => {
+  $('includeGroupTx').parentElement.classList.remove('hidden');
+  $('qrExportHint').textContent = "Scan this QR code from the second phone's Groups → Scan QR button.";
+  $('qrExportModal').classList.add('hidden');
+};
+
+$('connectSbBtn')?.addEventListener('click', () => connectSupabaseRoom({ silent: false }));
+$('pullSbBtn')?.addEventListener('click', () => pullSupabaseRoom(false));
+$('disconnectSbBtn')?.addEventListener('click', disconnectSupabaseRoom);
+$('shareRoomQrBtn')?.addEventListener('click', openRoomQrModal);
+$('pairRoomQrBtn')?.addEventListener('click', openRoomQrModal);
+
+loadSbForm();
+if (sbCfg.url && sbCfg.key && getRoomId()) {
+  connectSupabaseRoom({ silent: true });
+}
+
+</script>
+<script src="bridge.js"></script>
+</body></html>
